@@ -103,7 +103,7 @@
         <div><button class="secondary full" onclick="loadDateAttendance()">Load saved attendance</button></div>
       </div>
       <p class="muted">Every student must be marked. Unmarked students cannot be submitted.</p>
-      <div class="toolbar"><strong id="markedCount">0 of 63 marked</strong><input id="rosterSearch" placeholder="Search student..." oninput="renderRoster()"></div>
+      <div class="toolbar"><strong id="markedCount">0 of 47 marked</strong><input id="rosterSearch" placeholder="Search student..." oninput="renderRoster()"></div>
       <div class="table-wrap"><table><thead><tr><th>#</th><th>Student name</th><th>Attendance status</th></tr></thead><tbody id="rosterBody"></tbody></table></div>
       <button class="primary full" onclick="submitAttendance()">Save / Update Attendance</button>
       <div id="attendanceMsg" class="message"></div>
@@ -220,19 +220,16 @@
 
 <script>
 const STUDENTS = [
-"ABDULRAHMAN RUKAYA","ACQUAH ABIGAIL","ADANA GRACE","AFRANE ELIZABETH A.","AKYE HARRIET",
-"AMEDI VIVIAN AKORFA","ARTHUR DIANA","ARTHUR GRACE","ARTHUR PRISCILLA","ARTHUR SELINA BASSAW",
-"ARTHUR VERONICA","AWOTWE GRACE","BAIDOO NANCY","BINNEY THERESA","BOATENG CYNTHIA",
-"BUADU CINDY OBENG","COBBINAH PRINCILLA","COBBINEAH PRINELLA","COBOHINAH BLESSING ADWOA",
-"DADZIE MARY","DEBORAH RICHEAL","ESHUN RITA","ESSILFIE COMFORT","ESSUMAN QUEEN VICTORIA",
-"ETHEL AVULETEH","EWUSI COMFORT","EYIAH LAWRENCIA","FRIMPONG ESTHER ANANE","FRIMPONG OWUSU FOFIE",
-"GIFTY OGYAE","JOANITHA ASIRIFI","KOBBINA HELINA","KYERENTEMAA ASAMAH BERNICE","LOIS KUMAH",
-"MANTEBEA CHRISTABEL","MARGARET ABLANATSI","MENSAH JULIANA","MENSAH PATIENCE","MENSAH PATRICIA",
-"MENSAH PAULINA","NORVINYO BETTY SEFAKOR","NYARKO EMELIA","NYARKOH SANDRA OFORI","OBENEWAA FRANCISCA",
-"OBOUFI FREDRICA","OFORI EDWINA","OFORI HENRIETTA","OKYERE ANGELINA","OKYERE ELIZABETH",
-"OWUSU LILIAN","PRAH ANITA","PRAH HANNAH","PRINCESS NYARIELOH","QUANI VERONICA",
-"QUARCOO SANDRA","RITA KOOMSON","SAMIRA AKODOGO","TAWIAH REBECCA","TAYLOR STEPHANIE",
-"TORTMATE WILSON OTREWURA","TUUMASI MONICA","YEBOAH FRANCISCA","ZARATU SULE"
+"ADAM IBRAHEEM","ADDAE EBENEZER","ADDO PHILIP","ADZADZI HAYFORD KW...","AGORDZO CHRISTIANA...",
+"AIDOO THEOPHILUS","AMPAADU OBED JUNI...","AMPAH EMMANUEL K...","AMPONG KORANKYE","ANTWI FOSU MECKIZA...",
+"ANTWI PAUL","ANYAN FELIX","APPO PROSPER","AWOTWE ISAAC","BADU MANUEL",
+"BAIDEN RAYMOND","BLANKSON GIDEON","BOATENG EDWARD","BOATENG OATHANIEL...","DANSO BERNARD",
+"DEBRAH GABRIEL","ESSEL FRANCIS","FORSON PROSPER","FRIMPONG KWAME","FUSEINI SALAMATU",
+"FYNN ENOCH","GYAN STANLEY","GYANKYE RUDOLF","HACKMAN DERICK","KAKRA SAMUEL",
+"MBEAH CHARITY","MENSAH ABRAHAM","MENSAH DAVID","NEEQUAYE DANIEL","NYARKO ALFRED",
+"OBENG MAXWELL","ODUGBE EVANS","OTOO DESMOND","OWUSUWAA BLESSIN...","QUANSAH NATHANIEL...",
+"QUAYE ISAAC AYAA","QUAYE JEFFERY","SAM ISAAC","SARFO KWABENA","SEGLA SAMUEL",
+"TETTEH AUGUSTINE","TIEKY GIDEON"
 ];
 let token = '';
 let user = null;
@@ -357,7 +354,6 @@ function submitAttendance() {
 function loadDashboard() {
   if(!token)return;
   callServer('getDashboardData',[token,$('dashMonth').value,STUDENTS],data=>{
-    // The server now includes the full roster and counts missing marks in rates.
     const savedByName = {};
     (data.students || []).forEach(s => savedByName[s.name.toLowerCase()] = s);
     const completeStudents = STUDENTS.map(name => savedByName[name.toLowerCase()] || {
