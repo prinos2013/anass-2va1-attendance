@@ -282,9 +282,9 @@ function getHolidayMap_() {
       name: String(r[1] || ''),
       description: String(r[2] || ''),
       createdBy: String(r[3] || ''),
-      createdAt: r[4] || '',
+      createdAt: r[4] instanceof Date ? r[4].toISOString() : String(r[4] || ''),
       updatedBy: String(r[5] || ''),
-      updatedAt: r[6] || ''
+      updatedAt: r[6] instanceof Date ? r[6].toISOString() : String(r[6] || '')
     };
   });
   return map;
