@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2V/A 1 Attendance Management</title>
+  <style>
+    :root{--purple:#6A0DAD;--dark:#4B0082;--gold:#FFD700;--bg:#F6F4F9;--green:#198754;--red:#dc3545;--amber:#ffc107;--ink:#292431}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial, sans-serif;color:var(--ink)}
+    header{background:linear-gradient(120deg,var(--dark),var(--purple));color:#fff;padding:22px 16px;text-align:center}
+    header h1{font-size:22px;margin:0 0 6px}header p{margin:0;color:#f0e5ff}
+    .wrap{max-width:1200px;margin:20px auto;padding:0 14px}
+    .card{background:#fff;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #24113a10}
+    .login{max-width:430px;margin:7vh auto}.hidden{display:none!important}
+    label{display:block;font-weight:700;color:var(--dark);margin:10px 0 6px}
+    input,select{width:100%;padding:11px;border:1px solid #d7d0df;border-radius:7px;font-size:15px;background:#fff}
+    button{border:0;border-radius:7px;padding:10px 14px;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--purple);color:#fff}.secondary{background:#eee7f5;color:var(--dark)}
+    .danger{background:var(--red);color:#fff}.small-btn{padding:6px 9px;font-size:12px;margin-right:5px}.success{background:var(--green);color:#fff}.gold{background:var(--amber);color:#302500}
+    .full{width:100%;margin-top:14px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.nav button{background:#eee7f5;color:var(--dark)}.nav button.active{background:var(--purple);color:white}
+    .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.stat{padding:15px;border-radius:10px;background:#f4eff9;border-left:4px solid var(--purple)}.stat small{display:block;color:#655a6e}.stat strong{font-size:25px;display:block;margin-top:6px}
+    .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}.row>div{flex:1;min-width:180px}
+    .table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:650px;margin-top:10px}th,td{padding:10px;border-bottom:1px solid #eee;text-align:left}th{background:var(--purple);color:#fff;position:sticky;top:0}
+    .status-group{display:flex;gap:5px}.status{padding:7px 10px;color:white;min-width:42px}.status.inactive{opacity:.28}.present{background:var(--green)}.absent{background:var(--red)}.late{background:var(--amber);color:#302500}
+    .pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eee7f5;color:var(--dark);font-size:12px}
+    .performance-status{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+    .perf-excellent{background:#e5f5eb;color:#145c31}.perf-good{background:#e7f1ff;color:#174b86}.perf-watch{background:#fff4d6;color:#765400}.perf-risk{background:#fde8ea;color:#8b1722}.perf-none{background:#eee;color:#555}
+    .performance-note{padding:12px;border-radius:8px;background:#f8f5fb;border-left:4px solid var(--purple);margin:12px 0}
+    .message{padding:11px;border-radius:7px;margin:10px 0;display:none}.message.error{display:block;background:#fde8ea;color:#8b1722}.message.ok{display:block;background:#e5f5eb;color:#145c31}
+    .muted{color:#746b7c;font-size:13px}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .toolbar input{max-width:300px}.rank1{background:#fff1f1}.rank2{background:#fff8e6}.loading{color:var(--purple);font-weight:bold;margin:10px 0}
+    @media print{header,.nav,#loginPanel,.message{display:none!important}.card{box-shadow:none}}
+    @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid .stat:last-child{grid-column:span 2}}
+    @media(max-width:520px){header h1{font-size:18px}.card{padding:13px}.grid{grid-template-columns:1fr 1fr}.nav button{flex:1}.row>div{min-width:100%}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>ASSIN NSUTA SENIOR HIGH SCHOOL</h1>
+  <p>Class Attendance Management • <strong>2V/A 1</strong></p>
+</header>
+
+<section id="loginPanel" class="wrap login card">
+  <h2 style="text-align:center;color:#4B0082">Teacher Login</h2>
+  <p class="muted" style="text-align:center">Sign in with your authorised teacher account.</p>
+  <label>Username</label><input id="loginUser" autocomplete="username" placeholder="Enter username">
+  <label>Password</label><input id="loginPass" type="password" autocomplete="current-password" placeholder="Enter password">
+  <button class="primary full" onclick="doLogin()">Login</button>
+  <div id="loginMsg" class="message"></div>
+</section>
+
+<main id="app" class="wrap hidden">
+  <div class="card toolbar">
+    <div><strong id="welcome"></strong><div class="muted">Class: 2V/A 1</div></div>
+    <div class="row" style="align-items:center"><button class="secondary" onclick="showPasswordPanel()">Change password</button><button class="danger" onclick="doLogout()">Logout</button></div>
+  </div>
+
+  <section id="passwordPanel" class="card hidden">
+    <h3>Change password</h3>
+    <p class="muted">Use at least 12 characters. Temporary passwords must be changed before using the register.</p>
+    <label>Current password</label><input id="currentPass" type="password">
+    <label>New password</label><input id="newPass" type="password">
+    <button class="primary" onclick="changePassword()">Update password</button>
+    <div id="passwordMsg" class="message"></div>
+  </section>
+
+  <nav class="nav" id="mainNav">
+    <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button data-page="take" onclick="showPage('take',this)">Take Attendance</button>
+    <button data-page="students" onclick="showPage('students',this)">Student Overview</button>
+    <button data-page="ranking" onclick="showPage('ranking',this)">Absentee Ranking</button>
+    <button data-page="history" onclick="showPage('history',this)">Student History</button>
+    <button data-page="reports" onclick="showPage('reports',this)">Reports</button>
+    <button data-page="performance" onclick="showPage('performance',this)">Performance</button>
+    <button data-page="holidays" onclick="showPage('holidays',this)">Holidays</button>
+    <button id="adminNav" data-page="admin" onclick="showPage('admin',this)" class="hidden">Teacher Accounts</button>
+  </nav>
+
+  <section id="page-dashboard" class="page">
+    <div class="card">
+      <div class="toolbar"><div><h2>Attendance Dashboard</h2><p class="muted">Figures use the class roster and all recorded attendance dates in the selected month. Missing marks are included in the attendance rate.</p></div>
+        <div style="min-width:180px"><label>Filter by month</label><input type="month" id="dashMonth" onchange="loadDashboard()"></div>
+      </div>
+      <div class="grid">
+        <div class="stat"><small>Students on class roster</small><strong id="statStudents">0</strong></div>
+        <div class="stat"><small>Present records</small><strong id="statPresent">0</strong></div>
+        <div class="stat"><small>Absent records</small><strong id="statAbsent">0</strong></div>
+        <div class="stat"><small>Late records</small><strong id="statLate">0</strong></div>
+        <div class="stat"><small>Missing records</small><strong id="statMissing">0</strong></div>
+        <div class="stat"><small>Attendance rate</small><strong id="statRate">0%</strong></div>
+      </div>
+      <p class="muted" id="sessionCount"></p>
+    </div>
+  </section>
+
+  <section id="page-take" class="page hidden">
+    <div class="card">
+      <h2>Daily Attendance Register</h2>
+      <div class="row">
+        <div><label>Week</label><input id="weekInput" value="Week 1" placeholder="e.g. Week 1"></div>
+        <div><label>Date</label><input id="attDate" type="date" onchange="checkAttendanceDateHoliday()"></div>
+        <div><button class="secondary full" onclick="loadDateAttendance()">Load saved attendance</button></div>
+      </div>
+      <p class="muted">Every student must be marked. Unmarked students cannot be submitted.</p>
+      <div class="toolbar"><strong id="markedCount">0 of 47 marked</strong><input id="rosterSearch" placeholder="Search student..." oninput="renderRoster()"></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Student name</th><th>Attendance status</th></tr></thead><tbody id="rosterBody"></tbody></table></div>
+      <button class="primary full" onclick="submitAttendance()">Save / Update Attendance</button>
+      <div id="attendanceMsg" class="message"></div>
+    </div>
+  </section>
+
+  <section id="page-students" class="page hidden">
+    <div class="card">
+      <div class="toolbar"><div><h2>Student Attendance Overview</h2><p class="muted">One row per student. Present and Late both count as attended.</p></div><input id="studentSearch" placeholder="Search student..." oninput="renderStudentOverview()"></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Student name</th><th>Present</th><th>Absent</th><th>Late</th><th>Sessions</th><th>Missing</th><th>Attendance rate</th></tr></thead><tbody id="studentOverviewBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="page-ranking" class="page hidden">
+    <div class="card">
+      <h2>Absenteeism Ranking</h2><p class="muted">Students are ranked from the highest number of absences to the lowest.</p>
+      <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student name</th><th>Times absent</th><th>Present</th><th>Late</th><th>Missing</th><th>Attendance rate</th></tr></thead><tbody id="rankingBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="page-history" class="page hidden">
+    <div class="card">
+      <h2>Individual Student History</h2>
+      <label>Student name</label><input id="historyName" list="studentNames" placeholder="Enter full student name">
+      <datalist id="studentNames"></datalist>
+      <button class="primary" style="margin-top:10px" onclick="loadStudentHistory()">View history</button>
+      <div class="table-wrap"><table><thead><tr><th>Date</th><th>Week</th><th>Status</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="page-reports" class="page hidden">
+    <div class="card">
+      <h2>Attendance Reports</h2>
+      <p class="muted">Generate weekly, monthly, termly or custom date-range reports. Late attendance counts as attended.</p>
+      <div class="row">
+        <div><label for="reportPreset">Report period</label>
+          <select id="reportPreset" onchange="applyReportPreset()">
+            <option value="custom">Custom date range / Term</option>
+            <option value="week">Current week</option>
+            <option value="month">Current month</option>
+          </select>
+        </div>
+        <div><label for="reportStart">Start date</label><input type="date" id="reportStart"></div>
+        <div><label for="reportEnd">End date</label><input type="date" id="reportEnd"></div>
+        <div><button class="primary full" onclick="generateAttendanceReport()">Generate report</button></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="reportStudent">Individual student (optional)</label><select id="reportStudent" onchange="renderAttendanceReport()"><option value="">Whole class</option></select></div>
+        <div><button class="secondary full" onclick="downloadAttendanceCSV()">Download Excel-compatible CSV</button></div>
+        <div><button class="secondary full" onclick="printAttendanceReport()">Print / Save as PDF</button></div>
+      </div>
+      <p class="muted">For a termly report, choose Custom date range / Term and enter the term's start and end dates. To save as PDF, choose Save as PDF in your browser's print destination.</p>
+      <div id="reportMsg" class="message"></div>
+    </div>
+    <div id="reportOutput" class="card"><h3>Report results</h3><p class="muted">Select a period and click Generate report.</p></div>
+  </section>
+
+  <section id="page-performance" class="page hidden">
+    <div class="card">
+      <h2>Student Attendance Performance</h2>
+      <p class="muted">Monitor attendance performance for the selected week, month or school term. Present and Late count as attended. The attendance rate uses the full class roster multiplied by the number of recorded class attendance dates; missing marks reduce the rate.</p>
+      <div class="row">
+        <div><label for="performancePreset">Performance period</label>
+          <select id="performancePreset" onchange="applyPerformancePreset()">
+            <option value="week">Current week</option>
+            <option value="month">Current month</option>
+            <option value="term">Custom date range / Term</option>
+          </select>
+        </div>
+        <div><label for="performanceStart">Start date</label><input type="date" id="performanceStart"></div>
+        <div><label for="performanceEnd">End date</label><input type="date" id="performanceEnd"></div>
+        <div><button class="primary full" onclick="generatePerformanceReport()">Generate performance</button></div>
+      </div>
+      <div id="performanceMsg" class="message"></div>
+    </div>
+    <div id="performanceOutput" class="card">
+      <h3>Performance results</h3>
+      <p class="muted">Choose a period and click Generate performance.</p>
+    </div>
+  </section>
+
+  <section id="page-holidays" class="page hidden">
+    <div class="card">
+      <h2>School Holidays and Non-School Days</h2>
+      <p class="muted">Record dates when school is not in session. Registered holidays are excluded from attendance calculations, and teachers cannot submit attendance for those dates.</p>
+      <div id="holidayAdminControls" class="hidden">
+        <h3 id="holidayFormTitle">Record a holiday</h3>
+        <div class="row">
+          <div><label for="holidayDate">Holiday date</label><input type="date" id="holidayDate"></div>
+          <div><label for="holidayName">Holiday name / reason</label><input id="holidayName" maxlength="120" placeholder="e.g. Christmas break"></div>
+          <div><label for="holidayDescription">Description (optional)</label><input id="holidayDescription" maxlength="500" placeholder="Additional details"></div>
+          <div><button class="primary full" onclick="submitHoliday()">Save holiday</button></div>
+        </div>
+        <button class="secondary" id="cancelHolidayEdit" onclick="cancelHolidayEdit()" style="display:none;margin-top:8px">Cancel editing</button>
+        <div id="holidayMsg" class="message"></div>
+      </div>
+      <h3>Registered holidays</h3>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Date</th><th>Day</th><th>Holiday / reason</th><th>Description</th><th id="holidayActionHeading">Action</th></tr></thead><tbody id="holidayBody"></tbody></table></div>
+      <p class="muted" id="holidayEmptyNote"></p>
+    </div>
+  </section>
+
+  <section id="page-admin" class="page hidden">
+    <div class="card">
+      <h2>Teacher Account Management</h2>
+      <p class="muted">Administrator access only. Temporary passwords must contain at least 12 characters.</p>
+      <div class="row"><div><label>New teacher username</label><input id="newTeacherUser" placeholder="e.g. teacher.john"></div><div><label>Temporary password</label><input id="newTeacherPass" type="password" placeholder="At least 12 characters"></div><div><button class="primary full" onclick="addTeacher()">Create teacher</button></div></div>
+      <div id="adminMsg" class="message"></div>
+      <h3>Existing accounts</h3>
+      <div class="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody id="teacherBody"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STUDENTS = [
+"ADAM IBRAHEEM","ADDAE EBENEZER","ADDO PHILIP","ADZADZI HAYFORD KWAKU","AGORDZO CHRISTIANA",
+"AIDOO THEOPHILUS","AMPAADU OBED JUNIOUR","AMPAH EMMANUEL KWAKU","AMPONG KORANKYE","ANTWI FOSU MECKIZADICK",
+"ANTWI PAUL","ANYAN FELIX","APPO PROSPER","AWOTWE ISAAC","BADU MANUEL",
+"BAIDEN RAYMOND","BLANKSON GIDEON","BOATENG EDWARD","BOATENG OATHANIEL","DANSO BERNARD",
+"DEBRAH GABRIEL","ESSEL FRANCIS","FORSON PROSPER","FRIMPONG KWAME","FUSEINI SALAMATU",
+"FYNN ENOCH","GYAN STANLEY","GYANKYE RUDOLF","HACKMAN DERICK","KAKRA SAMUEL",
+"MBEAH CHARITY","MENSAH ABRAHAM","MENSAH DAVID","NEEQUAYE DANIEL","NYARKO ALFRED",
+"OBENG MAXWELL","ODUGBE EVANS","OTOO DESMOND","OWUSUWAA BLESSING","QUANSAH NATHANIEL",
+"QUAYE ISAAC AYAA","QUAYE JEFFERY","SAM ISAAC","SARFO KWABENA","SEGLA SAMUEL",
+"TETTEH AUGUSTINE","TIEKY GIDEON"
+];
+let token = '';
+let user = null;
+let statuses = {};
+let dashboard = {students:[],absentees:[],totals:{},sessions:0,attendanceRate:0};
+const $ = id => document.getElementById(id);
+
+function callServer(fn, args, success, failure) {
+  const runner = google.script.run.withSuccessHandler(success).withFailureHandler(err => {
+    const message = err && err.message ? err.message : String(err || 'An unexpected error occurred.');
+    if (message.toLowerCase().includes('session has expired')) forceLogout(message);
+    if (failure) failure(message); else alert(message);
+  });
+  runner[fn](...args);
+}
+function showMessage(id, text, type) {
+  const el=$(id); el.textContent=text; el.className='message '+(type||'ok');
+}
+function doLogin() {
+  const u=$('loginUser').value, p=$('loginPass').value;
+  $('loginMsg').className='message'; $('loginMsg').textContent='';
+  callServer('login',[u,p],res=>{
+    token=res.token; user={username:res.username,role:res.role,mustChangePassword:res.mustChangePassword};
+    $('loginPanel').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('welcome').textContent='Signed in: '+user.username+' ('+user.role+')';
+    $('adminNav').classList.toggle('hidden',user.role!=='admin');
+    $('holidayAdminControls').classList.toggle('hidden',user.role!=='admin');
+    $('holidayActionHeading').textContent=user.role==='admin'?'Action':' ';
+    $('loginPass').value='';
+    $('passwordPanel').classList.toggle('hidden',!user.mustChangePassword);
+    if(user.mustChangePassword) alert('You must change your temporary password before using the register.');
+    setToday(); setDefaultReportDates(); applyPerformancePreset(); renderRoster(); loadDashboard();
+    if(user.role==='admin') loadTeachers();
+    showPage(user.mustChangePassword?'dashboard':'dashboard',document.querySelector('[data-page="dashboard"]'));
+  },msg=>showMessage('loginMsg',msg,'error'));
+}
+function forceLogout(message) {
+  token=''; user=null; $('app').classList.add('hidden'); $('loginPanel').classList.remove('hidden');
+  showMessage('loginMsg',message,'error');
+}
+function doLogout() {
+  const old=token; token=''; user=null;
+  google.script.run.withSuccessHandler(()=>{}).logout(old);
+  $('app').classList.add('hidden'); $('loginPanel').classList.remove('hidden');
+}
+function setToday() {
+  const d=new Date(); const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+  $('attDate').value=local.toISOString().slice(0,10);
+}
+function showPasswordPanel() { $('passwordPanel').classList.toggle('hidden'); }
+function changePassword() {
+  callServer('changeOwnPassword',[token,$('currentPass').value,$('newPass').value],res=>{
+    user.mustChangePassword=false; $('passwordPanel').classList.add('hidden');
+    $('currentPass').value=''; $('newPass').value='';
+    showMessage('passwordMsg',res.message,'ok');
+  },msg=>showMessage('passwordMsg',msg,'error'));
+}
+function showPage(name,button) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.add('hidden'));
+  $('page-'+name).classList.remove('hidden');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  if(button) button.classList.add('active');
+  if(name==='dashboard') loadDashboard();
+  if(name==='students'||name==='ranking'||name==='history') loadDashboard();
+  if(name==='reports') populateReportStudentNames();
+  if(name==='performance' && !$('performanceStart').value) applyPerformancePreset();
+  if(name==='admin'&&user.role==='admin') loadTeachers();
+  if(name==='holidays') loadHolidays();
+}
+function renderRoster() {
+  const body=$('rosterBody'); body.innerHTML='';
+  const q=($('rosterSearch').value||'').toLowerCase();
+  STUDENTS.forEach((name,i)=>{
+    if(q&&!name.toLowerCase().includes(q)) return;
+    const tr=document.createElement('tr');
+    const tdNum=document.createElement('td'); tdNum.textContent=i+1;
+    const tdName=document.createElement('td'); tdName.textContent=name;
+    const tdStatus=document.createElement('td');
+    const group=document.createElement('div'); group.className='status-group';
+    [['Present','P','present'],['Absent','A','absent'],['Late','L','late']].forEach(([s,label,cls])=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=label;
+      b.className='status '+cls+(statuses[name]===s?'':' inactive');
+      b.title=s; b.onclick=()=>{statuses[name]=s;renderRoster();}; group.appendChild(b);
+    });
+    tdStatus.appendChild(group); tr.append(tdNum,tdName,tdStatus); body.appendChild(tr);
+  });
+  const count=Object.keys(statuses).filter(n=>STUDENTS.includes(n)).length;
+  $('markedCount').textContent=count+' of '+STUDENTS.length+' marked';
+}
+function checkAttendanceDateHoliday() {
+  const date=$('attDate').value;if(!date||!token)return;
+  callServer('getHolidayForDate',[token,date],holiday=>{if(holiday)showMessage('attendanceMsg','Holiday: '+holiday.name+'. Attendance cannot be taken on this date.','error');else{$('attendanceMsg').className='message';$('attendanceMsg').textContent='';}},msg=>showMessage('attendanceMsg',msg,'error'));
+}
+function loadDateAttendance() {
+  const date=$('attDate').value;
+  if(!date){showMessage('attendanceMsg','Select a date first.','error');return;}
+  callServer('getHolidayForDate',[token,date],holiday=>{
+    if(holiday){statuses={};renderRoster();showMessage('attendanceMsg','This date is registered as a holiday: '+holiday.name+'. Attendance cannot be taken.','error');return;}
+    callServer('getAttendanceForDate',[token,date],saved=>{
+    statuses={};
+    Object.keys(saved).forEach(n=>{if(STUDENTS.includes(n))statuses[n]=saved[n];});
+    renderRoster();
+    showMessage('attendanceMsg',Object.keys(statuses).length?'Saved attendance loaded. You can make corrections and update it.':'No saved attendance found for this date. Mark each student.','ok');
+    },msg=>showMessage('attendanceMsg',msg,'error'));
+  },msg=>showMessage('attendanceMsg',msg,'error'));
+}
+function submitAttendance() {
+  if(user&&user.mustChangePassword){showPasswordPanel();return;}
+  const date=$('attDate').value;
+  if(!date){showMessage('attendanceMsg','Select an attendance date.','error');return;}
+  callServer('getHolidayForDate',[token,date],holiday=>{
+    if(holiday){showMessage('attendanceMsg','This date is a registered holiday: '+holiday.name+'. Attendance cannot be submitted.','error');return;}
+    const missing=STUDENTS.filter(n=>!statuses[n]);
+    if(missing.length){showMessage('attendanceMsg','Please mark all students. Still unmarked: '+missing.length+'.','error');return;}
+    const payload={week:$('weekInput').value,date:date,records:STUDENTS.map(name=>({name,status:statuses[name]}))};
+    if(!confirm('Save attendance for '+payload.date+'? Existing records for this date will be updated.'))return;
+    callServer('saveAttendance',[token,payload],res=>{
+      showMessage('attendanceMsg',res.message,'ok'); loadDashboard();
+    },msg=>showMessage('attendanceMsg',msg,'error'));
+  },msg=>showMessage('attendanceMsg',msg,'error'));
+}
+function loadDashboard() {
+  if(!token)return;
+  callServer('getDashboardData',[token,$('dashMonth').value,STUDENTS],data=>{
+    const savedByName = {};
+    (data.students || []).forEach(s => savedByName[s.name.toLowerCase()] = s);
+    const completeStudents = STUDENTS.map(name => savedByName[name.toLowerCase()] || {
+      name:name, present:0, absent:0, late:0, recorded:0, total:0,
+      missing:data.sessions || 0, sessions:data.sessions || 0, rate:0
+    });
+    const totals = data.totals || {present:0, absent:0, late:0, records:0, missing:0};
+    dashboard = Object.assign({}, data, {
+      students: completeStudents,
+      absentees: completeStudents.slice().sort((a,b)=>b.absent-a.absent || a.rate-b.rate || a.name.localeCompare(b.name)),
+      totals: totals
+    });
+    const t=dashboard.totals;
+    $('statStudents').textContent=dashboard.students.length;
+    $('statPresent').textContent=t.present||0; $('statAbsent').textContent=t.absent||0;
+    $('statLate').textContent=t.late||0; $('statMissing').textContent=t.missing||0; $('statRate').textContent=(data.attendanceRate||0)+'%';
+    $('sessionCount').textContent='Recorded attendance dates: '+(data.sessions||0);
+    renderStudentOverview(); renderRanking(); populateStudentNames();
+  });
+}
+function renderStudentOverview() {
+  const body=$('studentOverviewBody'); if(!body)return; body.innerHTML='';
+  const q=($('studentSearch').value||'').toLowerCase();
+  dashboard.students.filter(s=>s.name.toLowerCase().includes(q)).forEach((s,i)=>{
+    const tr=document.createElement('tr');
+    [i+1,s.name,s.present,s.absent,s.late,s.sessions,s.missing,s.rate+'%'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+    body.appendChild(tr);
+  });
+}
+function renderRanking() {
+  const body=$('rankingBody'); if(!body)return; body.innerHTML='';
+  dashboard.absentees.forEach((s,i)=>{
+    const tr=document.createElement('tr'); if(i===0&&s.absent>0)tr.className='rank1';else if(i===1&&s.absent>0)tr.className='rank2';
+    [i+1,s.name,s.absent,s.present,s.late,s.missing,s.rate+'%'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+    body.appendChild(tr);
+  });
+}
+function populateStudentNames() {
+  $('studentNames').innerHTML='';
+  STUDENTS.forEach(n=>{const o=document.createElement('option');o.value=n;$('studentNames').appendChild(o);});
+}
+function loadStudentHistory() {
+  callServer('getAttendanceHistory',[token,$('historyName').value],rows=>{
+    const body=$('historyBody');body.innerHTML='';
+    rows.forEach(r=>{const tr=document.createElement('tr');[r.date,r.week,r.status].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});body.appendChild(tr);});
+    if(!rows.length)body.innerHTML='<tr><td colspan="3">No attendance history found.</td></tr>';
+  });
+}
+
+let latestAttendanceReport = null;
+
+function setDefaultReportDates() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  const today = local.toISOString().slice(0,10);
+  $('reportStart').value = today.slice(0,8) + '01';
+  $('reportEnd').value = today;
+}
+function applyReportPreset() {
+  const preset = $('reportPreset').value;
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  const today = local.toISOString().slice(0,10);
+  let start = today;
+  if (preset === 'month') start = today.slice(0,8) + '01';
+  if (preset === 'week') {
+    const monday = new Date(local);
+    monday.setDate(local.getDate() - ((local.getDay() + 6) % 7));
+    start = new Date(monday.getTime() - monday.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+  }
+  $('reportStart').value = start;
+  $('reportEnd').value = today;
+}
+function populateReportStudentNames() {
+  const select = $('reportStudent');
+  if (!select || select.options.length > 1) return;
+  STUDENTS.forEach(name => {
+    const option = document.createElement('option');
+    option.value = name; option.textContent = name; select.appendChild(option);
+  });
+}
+function generateAttendanceReport() {
+  const start = $('reportStart').value, end = $('reportEnd').value;
+  if (!start || !end) { showMessage('reportMsg','Please select both report dates.','error'); return; }
+  showMessage('reportMsg','Generating attendance report...','ok');
+  callServer('getAttendanceReport',[token,start,end,STUDENTS],data => {
+    latestAttendanceReport = data;
+    renderAttendanceReport();
+    showMessage('reportMsg','Report generated successfully. '+data.sessions+' attendance date(s) found.','ok');
+  },msg => showMessage('reportMsg',msg,'error'));
+}
+function getVisibleReportRows() {
+  if (!latestAttendanceReport) return [];
+  const selected = $('reportStudent').value;
+  return selected ? latestAttendanceReport.rows.filter(r => r.name === selected) : latestAttendanceReport.rows;
+}
+function renderAttendanceReport() {
+  const data = latestAttendanceReport, output = $('reportOutput');
+  if (!data) return;
+  const rows = getVisibleReportRows(), selected = $('reportStudent').value, t = data.totals;
+  const heading = selected ? 'Individual Attendance Report: '+selected : 'Class Attendance Report';
+  const tableRows = rows.map((r,i) => '<tr><td>'+(i+1)+'</td><td>'+escapeHTML(r.name)+'</td><td>'+r.present+'</td><td>'+r.absent+'</td><td>'+r.late+'</td><td>'+r.recorded+'</td><td>'+r.missing+'</td><td>'+r.rate+'%</td></tr>').join('');
+  const summary = selected ? `
+    <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0">
+      <div class="stat"><small>Present</small><strong>${rows[0]?.present ?? 0}</strong></div>
+      <div class="stat"><small>Absent</small><strong>${rows[0]?.absent ?? 0}</strong></div>
+      <div class="stat"><small>Late</small><strong>${rows[0]?.late ?? 0}</strong></div>
+      <div class="stat"><small>Attendance rate</small><strong>${rows[0]?.rate ?? 0}%</strong></div>
+    </div>` : `
+    <div class="grid" style="grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0">
+      <div class="stat"><small>Present</small><strong>${t.present}</strong></div>
+      <div class="stat"><small>Absent</small><strong>${t.absent}</strong></div>
+      <div class="stat"><small>Late</small><strong>${t.late}</strong></div>
+      <div class="stat"><small>Sessions</small><strong>${data.sessions}</strong></div>
+      <div class="stat"><small>Attendance rate</small><strong>${t.attendanceRate}%</strong></div>
+    </div>`;
+  const frequent = !selected && data.frequentAbsentees.length
+    ? '<h3>Students with frequent absences (3 or more)</h3><ul>'+data.frequentAbsentees.map(r=>'<li>'+escapeHTML(r.name)+' — '+r.absent+' absence(s)</li>').join('')+'</ul>'
+    : (!selected ? '<p class="muted">No students have reached the frequent-absence alert threshold of 3 absences in this period.</p>' : '');
+  output.innerHTML = `<div class="report-print-header"><h2>${escapeHTML(data.schoolName)}</h2><h3>${escapeHTML(heading)} — Class ${escapeHTML(data.className)}</h3><p>${data.startDate} to ${data.endDate}</p><p>Attendance dates recorded: ${data.sessions}</p></div>
+    ${summary}<div class="table-wrap"><table><thead><tr><th>#</th><th>Student name</th><th>Present</th><th>Absent</th><th>Late</th><th>Recorded</th><th>Missing</th><th>Attendance rate</th></tr></thead><tbody>${tableRows || '<tr><td colspan="8">No students found.</td></tr>'}</tbody></table></div>
+    ${frequent}<p class="muted">Attendance rate = (Present + Late) ÷ expected sessions × 100. Missing means no saved record for a date on which this class has attendance records.</p>`;
+}
+function escapeHTML(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function downloadAttendanceCSV() {
+  if (!latestAttendanceReport) { showMessage('reportMsg','Generate a report before downloading it.','error'); return; }
+  const rows = getVisibleReportRows(), selected = $('reportStudent').value;
+  const csv = [['School',latestAttendanceReport.schoolName],['Class',latestAttendanceReport.className],['Period',latestAttendanceReport.startDate+' to '+latestAttendanceReport.endDate],['Attendance dates',latestAttendanceReport.sessions],[],['No.','Student Name','Present','Absent','Late','Recorded','Missing','Attendance Rate']];
+  rows.forEach((r,i)=>csv.push([i+1,r.name,r.present,r.absent,r.late,r.recorded,r.missing,r.rate+'%']));
+  if (!selected) {
+    const t=latestAttendanceReport.totals;
+    csv.push([],['TOTAL','',t.present,t.absent,t.late,t.recorded,t.missing,t.attendanceRate+'%'],[],['Frequent absentees (3 or more)']);
+    latestAttendanceReport.frequentAbsentees.forEach(r=>csv.push([r.name,r.absent]));
+  }
+  const content='\uFEFF'+csv.map(row=>row.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob([content],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download='2VA1_Attendance_'+latestAttendanceReport.startDate+'_to_'+latestAttendanceReport.endDate+'.csv';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function printAttendanceReport() {
+  if (!latestAttendanceReport) { showMessage('reportMsg','Generate a report before printing.','error'); return; }
+  const win=window.open('','_blank');
+  if (!win) { showMessage('reportMsg','Your browser blocked the print window. Allow pop-ups for this site and try again.','error'); return; }
+  win.document.write(`<!DOCTYPE html><html><head><title>2V/A 1 Attendance Report</title><style>
+    body{font-family:Arial,sans-serif;color:#222;padding:24px}h2,h3{text-align:center;margin:6px}p{text-align:center;font-size:12px}
+    table{width:100%;border-collapse:collapse;margin-top:16px;font-size:11px}th{background:#6A0DAD;color:#fff}
+    th,td{border:1px solid #bbb;padding:7px;text-align:left}.grid{display:flex;gap:8px;margin:16px 0}
+    .stat{flex:1;border:1px solid #ccc;padding:8px}.stat small,.stat strong{display:block}.muted{font-size:10px;color:#555}
+    @media print{thead{display:table-header-group}}
+  </style></head><body>${$('reportOutput').innerHTML}</body></html>`);
+  win.document.close(); win.focus(); win.print();
+}
+
+let latestPerformanceReport = null;
+
+function setPerformanceDates(start, end) {
+  $('performanceStart').value = start;
+  $('performanceEnd').value = end;
+}
+function applyPerformancePreset() {
+  const preset = $('performancePreset').value;
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+  const today = local.toISOString().slice(0,10);
+  let start = today;
+  if (preset === 'month') start = today.slice(0,8) + '01';
+  if (preset === 'week') {
+    const monday = new Date(local);
+    monday.setDate(local.getDate() - ((local.getDay() + 6) % 7));
+    start = new Date(monday.getTime() - monday.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+  }
+  setPerformanceDates(start, today);
+}
+function generatePerformanceReport() {
+  const start = $('performanceStart').value, end = $('performanceEnd').value;
+  if (!start || !end) { showMessage('performanceMsg','Please select both the start and end dates.','error'); return; }
+  if (start > end) { showMessage('performanceMsg','The start date cannot be after the end date.','error'); return; }
+  showMessage('performanceMsg','Calculating student attendance performance...','ok');
+  callServer('getAttendanceReport',[token,start,end,STUDENTS],data => {
+    latestPerformanceReport = data;
+    renderPerformanceReport();
+    showMessage('performanceMsg','Performance report generated. '+data.sessions+' attendance date(s) found.','ok');
+  },msg => showMessage('performanceMsg',msg,'error'));
+}
+function performanceBand(row, sessions) {
+  if (!sessions) return {label:'No attendance data', cls:'perf-none'};
+  if (row.rate >= 100) return {label:'Excellent · 100%', cls:'perf-excellent'};
+  if (row.rate >= 90) return {label:'Good · 90–99%', cls:'perf-good'};
+  if (row.rate >= 75) return {label:'Needs attention · 75–89%', cls:'perf-watch'};
+  return {label:'At risk · Below 75%', cls:'perf-risk'};
+}
+function renderPerformanceReport() {
+  const data = latestPerformanceReport;
+  if (!data) return;
+  const output = $('performanceOutput');
+  const sessions = data.sessions;
+  const groups = {excellent:0,good:0,watch:0,risk:0};
+  data.rows.forEach(row => {
+    if (!sessions) return;
+    if (row.rate >= 100) groups.excellent++;
+    else if (row.rate >= 90) groups.good++;
+    else if (row.rate >= 75) groups.watch++;
+    else groups.risk++;
+  });
+  const ranked = data.rows.slice().sort((a,b) => b.absent-a.absent || a.rate-b.rate || a.name.localeCompare(b.name));
+  const performanceRows = ranked.map((row,i) => {
+    const band = performanceBand(row,sessions);
+    return '<tr><td>'+(i+1)+'</td><td>'+escapeHTML(row.name)+'</td><td>'+row.rate+'%</td><td>'+row.absent+'</td><td>'+row.late+'</td><td>'+row.missing+'</td><td><span class="performance-status '+band.cls+'">'+band.label+'</span></td></tr>';
+  }).join('');
+  const warnings = sessions ? ranked.filter(r => r.absent >= 3 || r.rate < 75) : [];
+  const warningHtml = warnings.length
+    ? '<h3>Early warning list</h3><p class="muted">Students with at least 3 absences or an attendance rate below 75% in this period.</p><div class="table-wrap"><table><thead><tr><th>Student</th><th>Absences</th><th>Attendance rate</th><th>Reason</th></tr></thead><tbody>'+warnings.map(r=>'<tr><td>'+escapeHTML(r.name)+'</td><td>'+r.absent+'</td><td>'+r.rate+'%</td><td>'+(r.absent>=3?'3 or more absences':'Below 75% attendance')+'</td></tr>').join('')+'</tbody></table></div>'
+    : '<div class="performance-note">'+(sessions?'No students currently meet the early-warning conditions for this period.':'No attendance sessions were found in this period.')+'</div>';
+  output.innerHTML = '<div><h2>Assin Nsuta Senior High School</h2><h3>Student Attendance Performance — Class '+escapeHTML(data.className)+'</h3><p class="muted">Period: '+data.startDate+' to '+data.endDate+' · Attendance dates recorded: '+sessions+'</p></div>'+
+    '<div class="grid">'+
+    '<div class="stat"><small>100% attendance</small><strong>'+groups.excellent+'</strong></div>'+
+    '<div class="stat"><small>90–99% attendance</small><strong>'+groups.good+'</strong></div>'+
+    '<div class="stat"><small>75–89% attendance</small><strong>'+groups.watch+'</strong></div>'+
+    '<div class="stat"><small>Below 75%</small><strong>'+groups.risk+'</strong></div>'+
+    '<div class="stat"><small>Class attendance rate</small><strong>'+data.totals.attendanceRate+'%</strong></div></div>'+
+    '<div class="performance-note"><strong>How the ratings work:</strong> 100% = Excellent; 90–99.9% = Good; 75–89.9% = Needs attention; below 75% = At risk. Present and Late count as attended. Missing records are included in the expected sessions and lower the rate.</div>'+
+    '<h3>Student performance and absenteeism ranking</h3><p class="muted">Sorted from the highest number of absences to the lowest. Students with equal absences are ordered by lower attendance rate first.</p>'+
+    '<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Student name</th><th>Attendance rate</th><th>Absent</th><th>Late</th><th>Missing</th><th>Performance</th></tr></thead><tbody>'+performanceRows+'</tbody></table></div>'+warningHtml;
+}
+
+let holidayCache = [];
+function loadHolidays() {
+  if(!token)return;
+  callServer('listHolidays',[token],rows=>{
+    holidayCache=rows||[];
+    const body=$('holidayBody'); body.innerHTML='';
+    holidayCache.forEach((h,i)=>{
+      const tr=document.createElement('tr');
+      const day=new Date(h.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'});
+      const cells=[i+1,h.date,day,h.name,h.description||'—'];
+      cells.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+      const action=document.createElement('td');
+      if(user&&user.role==='admin'){
+        const edit=document.createElement('button');edit.className='secondary small-btn';edit.textContent='Edit';edit.onclick=()=>editHoliday(h.date);
+        const del=document.createElement('button');del.className='danger small-btn';del.textContent='Delete';del.onclick=()=>removeHoliday(h.date,h.name);
+        action.append(edit,del);
+      } else action.textContent='View only';
+      tr.appendChild(action);body.appendChild(tr);
+    });
+    $('holidayEmptyNote').textContent=holidayCache.length?'Total registered holidays: '+holidayCache.length:'No holidays have been registered yet.';
+  },msg=>showMessage('holidayMsg',msg,'error'));
+}
+function submitHoliday() {
+  if(!user||user.role!=='admin')return;
+  const payload={date:$('holidayDate').value,name:$('holidayName').value,description:$('holidayDescription').value};
+  callServer('saveHoliday',[token,payload],res=>{
+    showMessage('holidayMsg',res.message,'ok');cancelHolidayEdit();loadHolidays();loadDashboard();
+  },msg=>showMessage('holidayMsg',msg,'error'));
+}
+function editHoliday(date) {
+  const h=holidayCache.find(x=>x.date===date);if(!h)return;
+  $('holidayDate').value=h.date;$('holidayDate').disabled=true;
+  $('holidayName').value=h.name;$('holidayDescription').value=h.description||'';
+  $('holidayFormTitle').textContent='Edit holiday';$('cancelHolidayEdit').style.display='inline-block';
+  $('holidayDate').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function cancelHolidayEdit() {
+  $('holidayDate').value='';$('holidayDate').disabled=false;$('holidayName').value='';$('holidayDescription').value='';
+  $('holidayFormTitle').textContent='Record a holiday';$('cancelHolidayEdit').style.display='none';
+}
+function removeHoliday(date,name) {
+  if(!confirm('Remove '+name+' on '+date+' from the holiday register? Existing attendance records will not be deleted.'))return;
+  callServer('deleteHoliday',[token,date],res=>{showMessage('holidayMsg',res.message,'ok');loadHolidays();loadDashboard();},msg=>showMessage('holidayMsg',msg,'error'));
+}
+
+function addTeacher() {
+  callServer('createTeacher',[token,$('newTeacherUser').value,$('newTeacherPass').value],res=>{
+    showMessage('adminMsg',res.message,'ok');$('newTeacherUser').value='';$('newTeacherPass').value='';loadTeachers();
+  },msg=>showMessage('adminMsg',msg,'error'));
+}
+function loadTeachers() {
+  if(!token||user.role!=='admin')return;
+  callServer('listTeachers',[token],rows=>{
+    const body=$('teacherBody');body.innerHTML='';
+    rows.forEach(t=>{
+      const tr=document.createElement('tr');
+      [t.username,t.role,t.active?'Active':'Inactive'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+      const td=document.createElement('td');
+      if(t.username!=='admin'){
+        const b=document.createElement('button');b.className=t.active?'danger':'success';b.textContent=t.active?'Deactivate':'Activate';
+        b.onclick=()=>callServer('setTeacherActive',[token,t.username,!t.active],()=>loadTeachers());
+        td.appendChild(b);
+        const reset=document.createElement('button');reset.className='secondary';reset.style.marginLeft='5px';reset.textContent='Reset password';
+        reset.onclick=()=>{const p=prompt('Enter a temporary password of at least 12 characters:');if(p)callServer('resetTeacherPassword',[token,t.username,p],r=>{showMessage('adminMsg',r.message,'ok');loadTeachers();},m=>showMessage('adminMsg',m,'error'));};
+        td.appendChild(reset);
+      }else td.textContent='Protected primary account';
+      tr.appendChild(td);body.appendChild(tr);
+    });
+  });
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('loginPanel').classList.contains('hidden'))doLogin();});
+</script>
+</body>
+</html>

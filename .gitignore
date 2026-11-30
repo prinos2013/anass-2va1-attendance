@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+.clasp.json
+.clasprc.json
+*.local.json
+.vscode/
+.idea/
